@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coupons - Green Depo Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success">
+        <div class="container">
+            <a class="navbar-brand" href="/admin-dashboard">Green Depo Admin</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/admin-dashboard">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/admin/farmers">Farmers</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/admin/consumers">Consumers</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/admin/products">Products</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/admin/coupons">Coupons</a></li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" class="nav-link border-0 bg-transparent">Logout</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h2><i class="bi bi-ticket-perforated"></i> Coupons</h2>
+        <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">Create New Coupon</div>
+            <div class="card-body">
+                <form th:action="@{/admin/coupons/create}" method="post" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Code</label>
+                        <input type="text" name="code" class="form-control" required maxlength="32" placeholder="WELCOME10">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Type</label>
+                        <select name="discountType" class="form-select" required>
+                            <option value="PERCENT">Percent (%)</option>
+                            <option value="FLAT">Flat (₹)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Value</label>
+                        <input type="number" step="0.01" name="discountValue" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Min Order ₹</label>
+                        <input type="number" step="0.01" name="minOrderAmount" class="form-control" value="0">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Usage Limit</label>
+                        <input type="number" name="usageLimit" class="form-control" value="0" min="0">
+                        <small class="text-muted">0 = unlimited</small>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Valid From</label>
+                        <input type="date" name="validFrom" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Valid Until</label>
+                        <input type="date" name="validUntil" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Description</label>
+                        <input type="text" name="description" class="form-control" maxlength="255">
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-plus-circle"></i> Create Coupon</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">All Coupons</div>
+            <div class="card-body">
+                <div th:if="${coupons.empty}" class="text-muted">No coupons yet.</div>
+                <div class="table-responsive" th:if="${!coupons.empty}">
+                    <table class="table table-striped">
+                        <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Discount</th>
+                            <th>Min Order</th>
+                            <th>Validity</th>
+                            <th>Usage</th>
+                            <th>Status</th>
+                            <th>Description</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${coupons}">
+                            <td><code th:text="${c.code}">CODE</code></td>
+                            <td>
+                                <span th:if="${c.discountType == 'PERCENT'}" th:text="${c.discountValue} + '%'">10%</span>
+                                <span th:if="${c.discountType == 'FLAT'}" th:text="'₹' + ${c.discountValue}">₹50</span>
+                            </td>
+                            <td th:text="'₹' + ${c.minOrderAmount}">₹0</td>
+                            <td>
+                                <span th:text="${#temporals.format(c.validFrom, 'dd MMM yyyy')}">From</span> →
+                                <span th:text="${#temporals.format(c.validUntil, 'dd MMM yyyy')}">To</span>
+                            </td>
+                            <td>
+                                <span th:text="${c.timesUsed}">0</span> /
+                                <span th:text="${c.usageLimit == 0 ? '∞' : c.usageLimit}">∞</span>
+                            </td>
+                            <td>
+                                <span th:if="${c.active}" class="badge bg-success">Active</span>
+                                <span th:if="${!c.active}" class="badge bg-secondary">Disabled</span>
+                            </td>
+                            <td th:text="${c.description}">Description</td>
+                            <td>
+                                <form th:action="@{/admin/coupons/toggle}" method="post" class="d-inline">
+                                    <input type="hidden" name="id" th:value="${c.id}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                        <span th:if="${c.active}">Disable</span>
+                                        <span th:if="${!c.active}">Enable</span>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
